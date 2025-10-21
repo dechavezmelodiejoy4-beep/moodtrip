@@ -1,0 +1,550 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MoodTrip — Your emotions decide your next destination</title>
+  <meta name="description" content="MoodTrip: pick a mood and get travel destination suggestions matched to how you feel." />
+  <link rel="icon" href="data:;base64,iVBORw0KGgo=">
+  <style>
+    /* ---------- Reset & base ---------- */
+    :root{
+      --bg: #f6fbff;
+      --card: #ffffff;
+      --muted:#6b7280;
+      --accent:#0066cc;
+      --accent-2:#00a3c4;
+      --glass: rgba(255,255,255,0.7);
+      --radius:14px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      color-scheme: light;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(1000px 400px at -10% 10%, rgba(0,163,196,0.06), transparent 10%),
+        linear-gradient(180deg,#f6fbff 0%, #ffffff 100%);
+      font-size:16px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      display:flex;
+      align-items:flex-start;
+      justify-content:center;
+      padding:36px 18px;
+    }
+    .wrap{
+      width:100%;
+      max-width:1100px;
+      background:transparent;
+    }
+
+
+    /* ---------- Header ---------- */
+    header{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      margin-bottom:18px;
+    }
+    .logo{
+      width:68px;
+      height:68px;
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      border-radius:14px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      color:white;
+      font-weight:700;
+      font-size:20px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08), inset 0 -6px 18px rgba(255,255,255,0.08);
+    }
+    h1{margin:0;font-size:20px}
+    p.lead{margin:0;color:var(--muted);font-size:14px}
+
+
+    /* ---------- Main layout ---------- */
+    main{
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:20px;
+      align-items:start;
+    }
+    @media (max-width:880px){
+      main{grid-template-columns:1fr}
+    }
+
+
+    /* ---------- Left panel: mood selector ---------- */
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.85), rgba(255,255,255,0.7));
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow: 0 6px 28px rgba(12,18,29,0.06);
+      backdrop-filter: blur(6px);
+    }
+    .mood-grid{
+      display:grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap:12px;
+      margin-top:12px;
+    }
+    .mood{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      background:linear-gradient(180deg, #fff, #fbfdff);
+      border-radius:12px;
+      padding:12px;
+      cursor:pointer;
+      border:1px solid rgba(15,23,42,0.04);
+      transition: transform .14s ease, box-shadow .14s ease;
+    }
+    .mood:hover{transform:translateY(-4px)}
+    .mood .emoji{font-size:22px;width:36px;text-align:center}
+    .mood .mtext{font-weight:600}
+    .mood[selected]{box-shadow: 0 10px 30px rgba(0,99,178,0.12); border:1px solid rgba(0,99,178,0.12)}
+
+
+    .btn{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      padding:10px 14px;
+      border-radius:10px;
+      background:var(--accent);
+      color:white;
+      border:none;
+      cursor:pointer;
+      font-weight:600;
+      box-shadow: 0 8px 18px rgba(0,102,204,0.14);
+    }
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(0,102,204,0.12); box-shadow:none}
+
+
+    /* ---------- Right panel: results ---------- */
+    .results{
+      min-height:380px;
+    }
+    .hero{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .hero .intro{
+      background:linear-gradient(90deg, rgba(0,163,196,0.06), rgba(0,102,204,0.03));
+      padding:12px 14px;
+      border-radius:12px;
+    }
+    .cards{
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap:14px;
+    }
+
+
+    .card{
+      background:var(--card);
+      border-radius:12px;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      box-shadow: 0 8px 22px rgba(14,22,33,0.06);
+      border:1px solid rgba(11,22,40,0.03);
+    }
+    .card img{width:100%;height:140px;object-fit:cover;display:block}
+    .card-body{padding:12px;flex:1;display:flex;flex-direction:column;gap:8px}
+    .card-title{margin:0;font-size:15px;font-weight:700}
+    .card-sub{margin:0;color:var(--muted);font-size:13px}
+    .card-actions{display:flex;gap:8px;margin-top:auto;align-items:center;justify-content:space-between}
+
+
+    .small{font-size:13px;color:var(--muted)}
+
+
+    /* ---------- Favorites drawer ---------- */
+    .fav{
+      margin-top:16px;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .favs-list{display:flex;gap:8px;flex-wrap:wrap}
+
+
+    /* ---------- footer ---------- */
+    footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+
+
+    /* tiny helpers */
+    .muted{color:var(--muted)}
+    .center{display:flex;align-items:center;gap:10px}
+    .chip{background:rgba(0,0,0,0.04);padding:6px 8px;border-radius:999px;font-weight:600}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-labelledby="app-title">
+    <header>
+      <div class="logo" aria-hidden="true">MT</div>
+      <div>
+        <h1 id="app-title">MoodTrip</h1>
+        <p class="lead">“Your emotions decide your next destination.”</p>
+      </div>
+    </header>
+
+
+    <main>
+      <!-- LEFT: mood selector -->
+      <section class="panel" aria-label="Choose your mood">
+        <h2 style="margin:0 0 6px 0">How do you feel?</h2>
+        <p class="small muted">Pick a mood and discover a destination that fits it.</p>
+
+
+        <div class="mood-grid" id="moodGrid" aria-hidden="false">
+          <!-- JS will render moods here -->
+        </div>
+
+
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <button id="getBtn" class="btn" aria-live="polite">Get Suggestions</button>
+          <button id="clearBtn" class="btn ghost" title="Clear selection">Clear</button>
+          <button id="randomBtn" class="btn ghost" title="Surprise me">Surprise me</button>
+        </div>
+
+
+        <div class="fav" aria-live="polite" style="margin-top:18px">
+          <div>
+            <div style="font-weight:700">Favorites</div>
+            <div class="small muted">Saved in your browser</div>
+          </div>
+          <div id="favCount" class="chip">0</div>
+        </div>
+
+
+        <div id="favPreview" style="margin-top:10px" class="favs-list" aria-label="Saved favorites"></div>
+      </section>
+
+
+      <!-- RIGHT: results -->
+      <section class="results">
+        <div class="hero">
+          <div class="intro">
+            <div style="font-weight:700">Find a trip to match your mood</div>
+            <div class="small muted">MoodTrip suggests destinations and why they suit how you feel.</div>
+          </div>
+          <div class="center">
+            <div class="small muted">Share result:</div>
+            <button id="shareBtn" class="btn ghost">Copy suggestion</button>
+          </div>
+        </div>
+
+
+        <div id="resultsArea" class="cards" aria-live="polite">
+          <!-- Recommendation cards show here -->
+        </div>
+
+
+        <footer>
+          <div class="small muted">Prototype • MoodTrip © 2025 • Built for presentation</div>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+
+  <script>
+    /*************************************************************************
+     * MoodTrip prototype script
+     * Single-file site: mood selection, recommendations, favorites, share
+     *************************************************************************/
+
+
+    // Data: moods -> suggestions
+    const DATA = {
+      "sad": {
+        label: "Sad",
+        emoji: "😢",
+        description: "Peaceful nature spots for calm and reflection",
+        suggestions: [
+          { name: "Sagada, Mountain Province", reason: "Quiet pine forests, caves, and contemplative sunrise views.", img: "https://images.unsplash.com/photo-1549880338-65ddcdfd017b?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=6b2f7b7d5fc5ef5ca9c8b7f3b5d5d3b2" },
+          { name: "Mt. Pulag, Benguet", reason: "Sea of clouds and slow mountain rhythms.", img: "https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=b304fe32b1d22a2fbf66b3e6f0a8f0e1" },
+          { name: "Banaue Rice Terraces", reason: "Gentle nature walks and scenic terraces to clear your mind.", img: "https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=b304fe32b1d22a2fbf66b3e6f0a8f0e1" }
+        ]
+      },
+
+
+      "excited": {
+        label: "Excited",
+        emoji: "🤩",
+        description: "Adventure destinations for thrill and energy",
+        suggestions: [
+          { name: "Cagayan de Oro", reason: "Whitewater rafting, zipline and active outdoor fun.", img: "https://images.unsplash.com/photo-1542343630-7f0d8a8f1f63?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=0ef7f2ec4232a1e1d202b3b985e6b6dd" },
+          { name: "Bohol (Chocolate Hills & Can-umpang adventure)", reason: "Hiking, island hopping, and adrenaline activities.", img: "https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=b304fe32b1d22a2fbf66b3e6f0a8f0e1" },
+          { name: "Palawan (El Nido)", reason: "Kayaking through dramatic limestone lagoons.", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=4b8c86d6e99a2b6d8f9b5dd9e3f9d1a2" }
+        ]
+      },
+
+
+      "stressed": {
+        label: "Stressed",
+        emoji: "😌",
+        description: "Relaxing beaches and spa resorts to unwind",
+        suggestions: [
+          { name: "Siargao", reason: "Soft beaches, slow island life, and wellness retreats.", img: "https://images.unsplash.com/photo-1507537297725-24a1c029d3ca?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=2ff6f5e7b3c4a2d7b1a8b6e4d2c3f1b0" },
+          { name: "Boracay", reason: "Famous white sand for easy relaxation and spa days.", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=5bcca5d4a1f5cf4f634c3d6781f85edf" },
+          { name: "Davao (Samal Island)", reason: "Near-city island escape with calm beaches.", img: "https://images.unsplash.com/photo-1505765058873-4a0b3c4b6f6f?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=xyz" }
+        ]
+      },
+
+
+      "romantic": {
+        label: "Romantic",
+        emoji: "💖",
+        description: "Intimate and scenic spots for couples",
+        suggestions: [
+          { name: "Tagaytay", reason: "Cool air, scenic views, and cozy dining.", img: "https://images.unsplash.com/photo-1558980664-10d7d8fa6a0b?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=abcd" },
+          { name: "El Nido (Palawan)", reason: "Private island coves and sunset cruising.", img: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=4b8c86d6e99a2b6d8f9b5dd9e3f9d1a2" },
+          { name: "Coron, Palawan", reason: "Secluded lagoons and romantic sunsets.", img: "https://images.unsplash.com/photo-1505765058873-4a0b3c4b6f6f?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=xyz" }
+        ]
+      },
+
+
+      "curious": {
+        label: "Curious",
+        emoji: "🧭",
+        description: "Cultural and historical sites for exploration",
+        suggestions: [
+          { name: "Vigan, Ilocos Sur", reason: "Well-preserved Spanish colonial streets and culture.", img: "https://images.unsplash.com/photo-1543342388-8f8b7b6f1b2f?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=mnop" },
+          { name: "Intramuros, Manila", reason: "Old city forts, museums and heritage walks.", img: "https://images.unsplash.com/photo-1505483531331-4b8b9e4f2b3b?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=qrst" },
+          { name: "Baguio (museums & cultural spots)", reason: "Cultural sites, craft markets and historic houses.", img: "https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=1400&auto=format&fit=crop&ixlib=rb-4.0.3&s=b304fe32b1d22a2fbf66b3e6f0a8f0e1" }
+        ]
+      }
+    };
+
+
+    // Available mood keys in order
+    const MOODS = ["sad","excited","stressed","romantic","curious"];
+
+
+    // DOM refs
+    const moodGrid = document.getElementById('moodGrid');
+    const getBtn = document.getElementById('getBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const randomBtn = document.getElementById('randomBtn');
+    const resultsArea = document.getElementById('resultsArea');
+    const favCount = document.getElementById('favCount');
+    const favPreview = document.getElementById('favPreview');
+    const shareBtn = document.getElementById('shareBtn');
+
+
+    // state
+    let selectedMood = null;
+    let favorites = loadFavorites();
+
+
+    // initialize UI
+    function init(){
+      renderMoodButtons();
+      renderFavorites();
+      bindEvents();
+    }
+
+
+    function renderMoodButtons(){
+      moodGrid.innerHTML = "";
+      MOODS.forEach(key=>{
+        const m = DATA[key];
+        const btn = document.createElement('button');
+        btn.className = 'mood';
+        btn.type = 'button';
+        btn.setAttribute('data-key', key);
+        btn.setAttribute('aria-pressed', 'false');
+        btn.innerHTML = \`
+          <div class="emoji">\${m.emoji}</div>
+          <div>
+            <div class="mtext">\${m.label}</div>
+            <div class="small muted">\${m.description}</div>
+          </div>
+        \`;
+        btn.addEventListener('click', ()=>selectMood(key, btn));
+        moodGrid.appendChild(btn);
+      });
+    }
+
+
+    function selectMood(key, btn){
+      // deselect previous
+      document.querySelectorAll('.mood').forEach(el=>{
+        el.removeAttribute('selected');
+        el.setAttribute('aria-pressed','false');
+      });
+      // mark
+      btn.setAttribute('selected','');
+      btn.setAttribute('aria-pressed','true');
+      selectedMood = key;
+      // immediate preview
+      renderSuggestionsFor(key);
+    }
+
+
+    function renderSuggestionsFor(key){
+      const dataset = DATA[key];
+      if(!dataset) return;
+      resultsArea.innerHTML = "";
+      dataset.suggestions.forEach((s, idx)=>{
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = \`
+          <img src="\${s.img}" alt="\${s.name}">
+          <div class="card-body">
+            <div>
+              <div class="card-title">\${s.name}</div>
+              <div class="card-sub">\${s.reason}</div>
+            </div>
+            <div class="card-actions">
+              <div class="small muted">\${DATA[key].emoji} \${DATA[key].label}</div>
+              <div>
+                <button class="btn ghost save" data-idx="\${idx}">Save</button>
+                <button class="btn" data-copy="\${s.name} — \${s.reason}">Choose</button>
+              </div>
+            </div>
+          </div>
+        \`;
+        // save handler
+        card.querySelector('.save').addEventListener('click', (e)=>{
+          e.stopPropagation();
+          addFavorite(key, s);
+        });
+        // choose handler (copies single suggestion to clipboard)
+        card.querySelector('.btn:not(.ghost)').addEventListener('click', (e)=>{
+          navigator.clipboard?.writeText(\`\${s.name} — \${s.reason}\`).then(()=>{
+            alert('Suggestion copied to clipboard!');
+          }).catch(()=>{ alert('Unable to copy.'); });
+        });
+        resultsArea.appendChild(card);
+      });
+    }
+
+
+    function bindEvents(){
+      getBtn.addEventListener('click', ()=>{
+        if(!selectedMood){
+          alert('Please choose a mood first (or use Surprise me).');
+          return;
+        }
+        renderSuggestionsFor(selectedMood);
+      });
+
+
+      clearBtn.addEventListener('click', ()=>{
+        selectedMood = null;
+        document.querySelectorAll('.mood').forEach(el=>{
+          el.removeAttribute('selected');
+          el.setAttribute('aria-pressed','false');
+        });
+        resultsArea.innerHTML = "";
+      });
+
+
+      randomBtn.addEventListener('click', ()=>{
+        const pick = MOODS[Math.floor(Math.random()*MOODS.length)];
+        const btn = document.querySelector(\`.mood[data-key="\${pick}"]\`);
+        if(btn) selectMood(pick, btn);
+      });
+
+
+      shareBtn.addEventListener('click', async ()=>{
+        // share a top suggestion based on selected mood or random
+        let moodKey = selectedMood || MOODS[Math.floor(Math.random()*MOODS.length)];
+        const top = DATA[moodKey].suggestions[0];
+        const text = \`MoodTrip — \${DATA[moodKey].emoji} \${DATA[moodKey].label}: \${top.name} — \${top.reason}\`;
+        try{
+          await navigator.clipboard.writeText(text);
+          alert('Suggestion copied to clipboard!\n\n' + text);
+        }catch(e){
+          alert('Unable to copy suggestion to clipboard.');
+        }
+      });
+    }
+
+
+    /* ---------------- Favorites (localStorage) ---------------- */
+    function loadFavorites(){
+      try{
+        const raw = localStorage.getItem('moodtrip_favs');
+        return raw ? JSON.parse(raw) : [];
+      }catch(e){ return []; }
+    }
+    function saveFavorites(){
+      localStorage.setItem('moodtrip_favs', JSON.stringify(favorites));
+    }
+    function addFavorite(moodKey, suggestion){
+      // avoid duplicates by name
+      if(favorites.some(f => f.name === suggestion.name)) {
+        alert('Already saved to favorites.');
+        return;
+      }
+      const item = { mood: moodKey, ...suggestion, savedAt: Date.now() };
+      favorites.push(item);
+      saveFavorites();
+      renderFavorites();
+      alert(\`\${suggestion.name} saved to favorites.\`);
+    }
+    function removeFavorite(name){
+      favorites = favorites.filter(f=>f.name !== name);
+      saveFavorites();
+      renderFavorites();
+    }
+    function renderFavorites(){
+      favPreview.innerHTML = "";
+      favCount.textContent = favorites.length;
+      if(favorites.length === 0){
+        favPreview.innerHTML = '<div class="small muted">No favorites yet — save suggestions you like.</div>';
+        return;
+      }
+      favorites.slice().reverse().forEach(f=>{
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.style.display = 'inline-flex';
+        chip.style.alignItems = 'center';
+        chip.style.gap = '8px';
+        chip.innerHTML = \`\${DATA[f.mood].emoji} <span style="font-weight:700">\${f.name}</span>\`;
+        const btn = document.createElement('button');
+        btn.textContent = '✕';
+        btn.style.marginLeft='8px';
+        btn.style.border='none';
+        btn.style.background='transparent';
+        btn.style.cursor='pointer';
+        btn.title = 'Remove favorite';
+        btn.addEventListener('click', ()=>removeFavorite(f.name));
+        chip.appendChild(btn);
+        favPreview.appendChild(chip);
+      });
+    }
+
+
+    // init
+    init();
+
+
+    // accessibility: keyboard select (numbers 1-5)
+    window.addEventListener('keydown', (e)=>{
+      if(document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+      if(['1','2','3','4','5'].includes(e.key)){
+        const idx = parseInt(e.key,10) - 1;
+        const key = MOODS[idx];
+        const btn = document.querySelector(\`.mood[data-key="\${key}"]\`);
+        if(btn) selectMood(key, btn);
+      }
+    });
+
+
+  </script>
+</body>
+</html>
